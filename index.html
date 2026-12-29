@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bazarify | Online shopping in Bangladesh</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Hind Siliguri',sans-serif}
+.in{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#fff}
+.btn{border-radius:8px;padding:10px 14px;font-weight:700;background:#047857;color:#fff}
+.alt{border-radius:8px;padding:10px 14px;font-weight:700;border:1px solid #1f2937}
+dialog{width:min(94vw,520px);max-height:90vh;border-radius:16px;padding:18px;color:#1f2937}
+dialog::backdrop{background:#0009}
+</style>
+</head>
+<body class="bg-white text-gray-800">
+<div class="bg-emerald-800 text-white text-center text-sm px-3 py-2">সারা বাংলাদেশে ক্যাশ অন ডেলিভারি | ঢাকা সিটি ৭০৳, ঢাকার বাইরে ১২০৳ | ডেলিভারি ম্যানের সামনে চেক করে নেওয়ার সুবিধা</div>
+<header class="sticky top-0 z-10 bg-white border-b flex justify-between items-center px-4 py-3">
+  <b class="text-2xl text-emerald-800">Bazarify</b>
+  <button class="alt" onclick="openCart()">🛒 Cart (<span id="count">0</span>)</button>
+</header>
+<main class="max-w-5xl mx-auto px-3 pb-10">
+  <h1 class="text-2xl font-bold mt-5">পছন্দ করুন, হাতে পেয়ে টাকা দিন</h1>
+  <input id="search" class="in mt-3" placeholder="Search products" oninput="render()">
+  <div id="cats" class="flex gap-2 overflow-x-auto py-3"></div>
+  <div id="grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+</main>
+<footer class="border-t text-center text-sm py-6">
+  <p>WhatsApp: <a class="font-bold" href="https://wa.me/8801925989164">01925989164</a></p>
+  <p>Cash on Delivery all over Bangladesh</p>
+  <button class="underline text-gray-500 mt-3" onclick="login()">Admin Login</button>
+</footer>
+<dialog id="box"></dialog>
+
+<script>
+const ADMIN_PASSWORD = "bazarify2026";   // change this
+const PHONE = "8801925989164";
+const FEES = {in:70, out:120};
+const DEFAULTS = [
+ {id:"1",name:"Stylish Trendy Kids Hoodie & Pant Set (2-Piece Winter Collection)",cat:"Kids Wear",regular:1050,offer:850,image:"",
+  desc:"280-300 GSM one-side brush premium fabric, DTF print.",designs:"Spider Print|Cute Cartoon Face|3D Teddy Bear",colors:"Pink|Black|Lavender|Red",
+  sizes:'1-2 Yrs (Body 24", Long 14")|3-4 Yrs (Body 26", Long 16")|5-6 Yrs (Body 28", Long 18")|7-8 Yrs (Body 30", Long 20")|9-10 Yrs (Body 32", Long 22")'},
+ {id:"2",name:"Premium Glossy Shoulder / Tote Bag",cat:"Women's Bags",regular:1000,offer:799,image:"",
+  desc:"Premium glossy finish, unique shape, spacious enough for phone, wallet and sunglasses.",designs:"",colors:"Elegant Cream|Classic Brown|All-time Favorite Black",sizes:""},
+ {id:"3",name:"Printed Black Canvas Tote Bag",cat:"Women's Bags",regular:300,offer:240,image:"",
+  desc:"Durable canvas for college, university or daily outings. 8 trendy print designs.",designs:[1,2,3,4,5,6,7,8].map(n=>"Print "+n).join("|"),colors:"Black",sizes:""}
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const load = k => {try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const save = (k,v) => {try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert("Browser storage is full. Use smaller images or image URLs.");return false}};
+const valid = a => Array.isArray(a) && a.every(p=>p && p.id && p.name && p.offer>0);
+let products = DEFAULTS, cart = load("bz_cart")||[], cat = "All", area = "in";
+
+const img = p => esc(p.image || "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#ecfdf5"/><text x="50" y="62" font-size="36" text-anchor="middle">🛍️</text></svg>'));
+const price = p => `<b class="text-emerald-700 text-lg">৳${+p.offer}</b> ${p.regular>p.offer?`<s class="text-gray-400 text-sm">৳${+p.regular}</s>`:""}`;
+
+function render(){
+  const cats = ["All",...new Set(products.map(p=>p.cat))];
+  if(!cats.includes(cat)) cat="All";
+  $("cats").innerHTML = cats.map(c=>`<button class="${c==cat?'btn':'alt'} whitespace-nowrap" data-c="${esc(c)}" onclick="cat=this.dataset.c;render()">${esc(c)}</button>`).join("");
+  const q = $("search").value.toLowerCase();
+  const list = products.filter(p=>(cat=="All"||p.cat==cat)&&p.name.toLowerCase().includes(q));
+  $("grid").innerHTML = list.map(p=>`<div class="border rounded-xl overflow-hidden flex flex-col">
+    <div class="relative"><img src="${img(p)}" alt="${esc(p.name)}" class="w-full aspect-square object-cover">
+    ${p.regular>p.offer?`<span class="absolute top-2 left-2 bg-red-600 text-white text-xs font-bold px-2 py-1 rounded">${Math.round(100-p.offer/p.regular*100)}% OFF</span>`:""}</div>
+    <div class="p-2 flex flex-col grow gap-1"><h3 class="font-medium leading-tight grow">${esc(p.name)}</h3><div>${price(p)}</div>
+    <button class="btn" data-id="${esc(p.id)}" onclick="view(this.dataset.id)">Order now</button></div></div>`).join("") || "<p>No products found. Try another search or category.</p>";
+  $("count").textContent = items().reduce((s,i)=>s+i.qty,0);
+}
+function show(html){
+  $("box").innerHTML = `<button class="float-right text-2xl" aria-label="Close" onclick="box.close()">✕</button>`+html;
+  if(!$("box").open) $("box").showModal();
+}
+const areaSelect = change => `<select id="area" class="in" onchange="area=this.value;${change}">
+ <option value="in" ${area=="in"?"selected":""}>Inside Dhaka City (৳70)</option><option value="out" ${area=="out"?"selected":""}>Outside Dhaka (৳120)</option></select>`;
+
+function view(id){
+  const p = products.find(x=>x.id==id);
+  const pick = (key,label) => p[key] ? `<label class="block mt-2">${label}<select class="in opt" data-l="${label}">${p[key].split("|").map(o=>`<option>${esc(o.trim())}</option>`).join("")}</select></label>` : "";
+  show(`<img src="${img(p)}" alt="" class="w-2/3 mx-auto rounded-lg"><h2 class="text-xl font-bold mt-3">${esc(p.name)}</h2><div>${price(p)}</div><p class="my-2">${esc(p.desc)}</p>
+   ${pick("designs","Design")}${pick("colors","Color")}${pick("sizes","Size")}
+   <label class="block mt-2">Quantity<input id="qty" type="number" min="1" value="1" class="in" oninput="total1(${+p.offer})"></label>
+   <label class="block mt-2">Delivery area${areaSelect(`total1(${+p.offer})`)}</label><p id="t1" class="font-bold my-3"></p>
+   <div class="grid gap-2"><button class="btn" data-id="${esc(p.id)}" onclick="add(this.dataset.id,true)">Order via WhatsApp</button><button class="alt" data-id="${esc(p.id)}" onclick="add(this.dataset.id)">Add to cart</button></div>`);
+  total1(p.offer);
+}
+const qtyVal = () => Math.max(1,parseInt($("qty").value)||1);
+function total1(offer){ $("t1").textContent = `Total: ৳${offer*qtyVal()+FEES[area]} (delivery ৳${FEES[area]} included)`; }
+const options = () => [...document.querySelectorAll(".opt")].map(s=>s.dataset.l+": "+s.value).join(", ");
+const items = () => cart.map(c=>({...c,p:products.find(p=>p.id==c.id)})).filter(c=>c.p);
+const line = i => `${i.p.name}${i.opt?" ("+i.opt+")":""}\n   ${i.qty} x ৳${i.p.offer} = ৳${i.qty*i.p.offer}`;
+const send = text => location.href = `https://wa.me/${PHONE}?text=${encodeURIComponent(text)}`;
+
+function add(id,direct){
+  const item = {id,qty:qtyVal(),opt:options()};
+  if(direct){
+    const p = products.find(x=>x.id==id), i={...item,p};
+    return send(`Bazarify order\n\n${line(i)}\nDelivery: ৳${FEES[area]} (${area=="in"?"Inside":"Outside"} Dhaka)\nTotal: ৳${p.offer*item.qty+FEES[area]}\nPayment: Cash on Delivery\n\nName:\nMobile:\nAddress (Thana, District):`);
+  }
+  cart.push(item); save("bz_cart",cart); render(); openCart();
+}
+function openCart(){
+  const list = items(); cart = list.map(({p,...c})=>c);
+  if(!list.length) return show(`<h2 class="text-xl font-bold">Your cart</h2><p class="mt-3">Your cart is empty. Close this and pick a product.</p>`);
+  const sub = list.reduce((s,i)=>s+i.qty*i.p.offer,0);
+  show(`<h2 class="text-xl font-bold mb-3">Your cart</h2>
+  ${list.map((i,n)=>`<div class="flex justify-between gap-2 border-b py-2"><span class="whitespace-pre-line">${esc(line(i))}</span><button class="text-red-600" onclick="cart.splice(${n},1);save('bz_cart',cart);render();openCart()">Remove</button></div>`).join("")}
+  <form class="grid gap-2 mt-3" onsubmit="checkout(event)">
+   <input class="in" name="n" placeholder="Name" value="${esc($("box").querySelector('[name=n]')?.value)}" required>
+   <textarea class="in" name="a" placeholder="House, road, area" required></textarea>
+   <input class="in" name="t" placeholder="Thana" required><input class="in" name="d" placeholder="District" required>
+   <input class="in" name="m" type="tel" placeholder="Mobile (01XXXXXXXXX)" pattern="01[3-9][0-9]{8}" title="11-digit number, e.g. 01712345678" required>
+   ${areaSelect("sum("+sub+")")}<p id="sum" class="font-bold text-lg"></p>
+   <button class="btn">Confirm Order via WhatsApp</button></form>`);
+  sum(sub);
+}
+function sum(sub){ $("sum").textContent = `Subtotal ৳${sub} + delivery ৳${FEES[area]} = Grand total ৳${sub+FEES[area]}`; }
+function checkout(e){
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target)), list = items();
+  const sub = list.reduce((s,i)=>s+i.qty*i.p.offer,0);
+  send(`Bazarify order\n\n${list.map((i,n)=>(n+1)+". "+line(i)).join("\n")}\n\nSubtotal: ৳${sub}\nDelivery: ৳${FEES[area]} (${area=="in"?"Inside":"Outside"} Dhaka)\nGrand total: ৳${sub+FEES[area]}\nPayment: Cash on Delivery\n\nName: ${f.n}\nMobile: ${f.m}\nAddress: ${f.a}\nThana: ${f.t}\nDistrict: ${f.d}`);
+}
+
+/* ---------- Admin ---------- */
+function login(){
+  const draft = load("bz_products");
+  show(`<h2 class="text-xl font-bold">Admin Login</h2><form class="mt-3 grid gap-2" onsubmit="event.preventDefault();if(pw.value===ADMIN_PASSWORD){const d=load('bz_products');if(valid(d))products=d;render();admin()}else alert('Wrong password')"><input id="pw" type="password" class="in" placeholder="Password" required><button class="btn">Log in</button></form>`);
+}
+function admin(){
+  show(`<h2 class="text-xl font-bold">Admin Dashboard</h2>
+  <p class="text-sm my-2 bg-amber-100 p-2 rounded">Changes are saved in this browser only. To show them to customers, export products.json and upload it beside index.html.</p>
+  <div class="flex flex-wrap gap-2"><button class="btn" onclick="edit()">Add product</button><button class="alt" onclick="exportJSON()">Export JSON</button><label class="alt">Import JSON<input type="file" accept=".json" hidden onchange="importJSON(this.files[0])"></label><button class="alt" onclick="renameCat()">Rename category</button></div>
+  ${products.map(p=>`<div class="flex justify-between gap-2 border-b py-2"><span class="grow">${esc(p.name)} (৳${+p.offer})</span><button class="underline" data-id="${esc(p.id)}" onclick="edit(this.dataset.id)">Edit</button><button class="text-red-600" data-id="${esc(p.id)}" onclick="del(this.dataset.id)">Delete</button></div>`).join("")}`);
+}
+function commit(next){ if(save("bz_products",next)){products=next;render();admin()} }
+function del(id){ if(confirm("Delete this product?")) commit(products.filter(p=>p.id!=id)); }
+function renameCat(){
+  const a = prompt("Category to rename:"), b = a && prompt("New name:");
+  if(b) commit(products.map(p=>p.cat==a?{...p,cat:b}:p));
+}
+function edit(id){
+  const p = products.find(x=>x.id==id)||{};
+  const f = (k,l,extra="") => `<label>${l}<input class="in" name="${k}" value="${esc(p[k])}" ${extra}></label>`;
+  show(`<h2 class="text-xl font-bold">${id?"Edit":"Add"} product</h2><form id="pf" class="grid gap-2 mt-3">
+  ${f("name","Product name","required")}${f("cat","Category (type a new one or pick)",'required list="cl"')}<datalist id="cl">${[...new Set(products.map(x=>x.cat))].map(c=>`<option value="${esc(c)}">`).join("")}</datalist>
+  ${f("regular","Regular price",'type="number" min="0"')}${f("offer","Offer price",'type="number" min="1" required')}
+  ${f("image","Image URL")}<label>Or upload a photo<input type="file" accept="image/*" class="in" onchange="photo(this.files[0])"></label>
+  <label>Description<textarea class="in" name="desc">${esc(p.desc)}</textarea></label>
+  <p class="text-sm">Separate choices with | (example: Red|Black)</p>${f("designs","Designs")}${f("colors","Colors")}${f("sizes","Sizes")}
+  <button class="btn">Save product</button><button type="button" class="alt" onclick="admin()">Cancel</button></form>`);
+  $("pf").onsubmit = e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const item = {...d,id:id||String(Date.now()),offer:+d.offer,regular:+d.regular||+d.offer};
+    commit(id?products.map(x=>x.id==id?item:x):[item,...products]);
+  };
+}
+function photo(file){
+  const im = new Image();
+  im.onload = () => {
+    const s = Math.min(1,700/Math.max(im.width,im.height)), c = document.createElement("canvas");
+    c.width=im.width*s; c.height=im.height*s;
+    const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height);
+    $("pf").image.value = c.toDataURL("image/jpeg",0.75);
+  };
+  im.src = URL.createObjectURL(file);
+}
+function exportJSON(){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(products)],{type:"application/json"}));
+  a.download = "products.json"; a.click();
+}
+async function importJSON(file){
+  try{ const d=JSON.parse(await file.text()); if(!valid(d)) throw 0; commit(d); }
+  catch(e){ alert("This is not a valid products.json file."); }
+}
+
+render();
+fetch("products.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(valid(d)){products=d;render()}}).catch(()=>{});
+</script>
+</body>
+</html>
